@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora epiCCR — Riesgo de Mortalidad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --font-body:'Inter','Helvetica Neue',sans-serif;
+  --font-display:'Instrument Serif',Georgia,serif;
+  --text-xs:clamp(0.75rem,0.7rem + 0.25vw,0.875rem);
+  --text-sm:clamp(0.875rem,0.8rem + 0.35vw,1rem);
+  --text-base:clamp(1rem,0.95rem + 0.25vw,1.125rem);
+  --text-lg:clamp(1.125rem,1rem + 0.75vw,1.5rem);
+  --text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+  --sp1:.25rem;--sp2:.5rem;--sp3:.75rem;--sp4:1rem;--sp5:1.25rem;--sp6:1.5rem;--sp8:2rem;
+  --r-sm:.375rem;--r-md:.5rem;--r-lg:.75rem;--r-xl:1rem;--r-full:9999px;
+  --tr:180ms cubic-bezier(0.16,1,0.3,1);
+}
+:root,[data-theme="light"]{
+  --bg:#f5f4f0;--surf:#faf9f7;--surf2:#ffffff;--surf-off:#edeae5;
+  --div:#dcd9d5;--bdr:#d0cdc6;--txt:#1c1a14;--txt-m:#6b6a65;--txt-f:#b0afa9;
+  --pri:#01696f;--pri-h:#0c4e54;--pri-a:#0f3638;--pri-hl:#cedcd8;
+  --err:#a12c7b;--warn:#964219;--ok:#437a22;--gold:#a97800;
+  --sh-sm:0 1px 2px oklch(0.2 0.01 80/0.06);
+  --sh-md:0 4px 12px oklch(0.2 0.01 80/0.08);
+  --sh-lg:0 12px 32px oklch(0.2 0.01 80/0.12);
+}
+[data-theme="dark"]{
+  --bg:#171614;--surf:#1c1b19;--surf2:#201f1d;--surf-off:#1d1c1a;
+  --div:#262523;--bdr:#393836;--txt:#cdccca;--txt-m:#797876;--txt-f:#5a5957;
+  --pri:#4f98a3;--pri-h:#227f8b;--pri-a:#1a626b;--pri-hl:#1e3535;
+  --err:#d163a7;--warn:#bb653b;--ok:#6daa45;--gold:#e8af34;
+  --sh-sm:0 1px 2px oklch(0 0 0/0.2);
+  --sh-md:0 4px 12px oklch(0 0 0/0.3);
+  --sh-lg:0 12px 32px oklch(0 0 0/0.4);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme]){
+    --bg:#171614;--surf:#1c1b19;--surf2:#201f1d;--surf-off:#1d1c1a;
+    --div:#262523;--bdr:#393836;--txt:#cdccca;--txt-m:#797876;--txt-f:#5a5957;
+    --pri:#4f98a3;--pri-h:#227f8b;--pri-a:#1a626b;--pri-hl:#1e3535;
+    --err:#d163a7;--warn:#bb653b;--ok:#6daa45;--gold:#e8af34;
+    --sh-sm:0 1px 2px oklch(0 0 0/0.2);
+    --sh-md:0 4px 12px oklch(0 0 0/0.3);
+    --sh-lg:0 12px 32px oklch(0 0 0/0.4);
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:none;text-size-adjust:none;scroll-behavior:smooth;}
+body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-base);color:var(--txt);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.6;padding:var(--sp4);}
+img,svg{display:block;}
+button{cursor:pointer;background:none;border:none;font:inherit;color:inherit;}
+input{font:inherit;color:inherit;}
+:focus-visible{outline:2px solid var(--pri);outline-offset:3px;border-radius:var(--r-sm);}
+::selection{background:oklch(from var(--pri) l c h/0.25);}
+.page{max-width:900px;margin:0 auto;}
+
+/* Header */
+.site-header{background:var(--surf2);border-radius:var(--r-xl);padding:var(--sp6) var(--sp8);display:flex;align-items:center;gap:var(--sp6);box-shadow:var(--sh-md);margin-bottom:var(--sp6);border:1px solid oklch(from var(--txt) l c h/0.06);}
+.logo-svg{flex-shrink:0;width:56px;height:56px;}
+.header-text h1{font-family:var(--font-display);font-size:var(--text-xl);font-weight:400;color:var(--txt);line-height:1.15;}
+.header-text p{font-size:var(--text-sm);color:var(--txt-m);margin-top:var(--sp1);}
+.hdr-actions{margin-left:auto;display:flex;gap:var(--sp2);align-items:center;flex-shrink:0;}
+.icon-btn{padding:var(--sp2);border-radius:var(--r-md);color:var(--txt-m);transition:color var(--tr),background var(--tr);}
+.icon-btn:hover{background:var(--surf-off);color:var(--txt);}
+.dl-btn{display:flex;align-items:center;gap:6px;font-size:var(--text-xs);font-weight:600;padding:var(--sp2) var(--sp3);}
+
+/* Banners */
+.banner{border-radius:var(--r-lg);padding:var(--sp4) var(--sp5);margin-bottom:var(--sp4);font-size:var(--text-sm);line-height:1.65;border:1px solid oklch(from var(--txt) l c h/0.08);border-left:3px solid;}
+.banner-info{background:var(--pri-hl);border-left-color:var(--pri);}
+.banner-warn{background:oklch(from var(--warn) l c h/0.1);border-left-color:var(--warn);}
+.banner strong{font-weight:600;display:block;margin-bottom:var(--sp1);color:var(--pri);}
+.banner-warn strong{color:var(--warn);}
+.banner p{color:var(--txt-m);}
+
+/* Stepper */
+.stepper{display:flex;background:var(--surf2);border-radius:var(--r-lg);overflow:hidden;margin-bottom:var(--sp5);box-shadow:var(--sh-sm);border:1px solid var(--bdr);}
+.st{flex:1;padding:var(--sp3) var(--sp4);font-size:var(--text-sm);font-weight:600;color:var(--txt-m);cursor:pointer;border:none;background:transparent;transition:background var(--tr),color var(--tr);text-align:center;border-right:1px solid var(--bdr);}
+.st:last-child{border-right:none;}
+.st.active{background:var(--pri);color:#fff;}
+.st:hover:not(.active){background:var(--surf-off);color:var(--txt);}
+.st .sn{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:var(--r-full);font-size:11px;margin-right:var(--sp2);background:oklch(from var(--txt) l c h/0.12);vertical-align:middle;}
+.st.active .sn{background:rgba(255,255,255,0.3);}
+
+/* Panels */
+.panel{display:none;}
+.panel.active{display:block;}
+
+/* Grid */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp5);margin-bottom:var(--sp5);}
+@media(max-width:620px){
+  .grid-2{grid-template-columns:1fr;}
+  .site-header{flex-direction:column;text-align:center;padding:var(--sp5);}
+  .hdr-actions{margin-left:0;}
+  body{padding:var(--sp3);}
+}
+
+/* Cards */
+.card{background:var(--surf2);border-radius:var(--r-xl);padding:var(--sp6);box-shadow:var(--sh-sm);border:1px solid oklch(from var(--txt) l c h/0.07);}
+.card h2{font-family:var(--font-display);font-size:var(--text-lg);font-weight:400;color:var(--txt);margin-bottom:var(--sp4);padding-bottom:var(--sp3);border-bottom:1px solid var(--div);}
+.section-card{background:var(--surf2);border-radius:var(--r-xl);padding:var(--sp6);box-shadow:var(--sh-sm);border:1px solid oklch(from var(--txt) l c h/0.07);margin-bottom:var(--sp5);}
+.section-card h3{font-family:var(--font-display);font-size:var(--text-lg);font-weight:400;color:var(--txt);margin-bottom:var(--sp1);}
+.section-sub{font-size:var(--text-xs);color:var(--txt-m);margin-bottom:var(--sp5);}
+
+/* Fields */
+.field{margin-bottom:var(--sp4);}
+.field:last-child{margin-bottom:0;}
+.field label{display:block;font-size:var(--text-sm);font-weight:600;color:var(--txt);margin-bottom:var(--sp2);}
+.field label small{font-weight:400;color:var(--txt-m);font-size:var(--text-xs);display:block;margin-top:2px;}
+input[type="number"]{width:100%;padding:var(--sp3) var(--sp4);border:1.5px solid var(--bdr);border-radius:var(--r-md);background:var(--surf);font-size:var(--text-base);transition:border-color var(--tr),background var(--tr);}
+input[type="number"]:focus{outline:none;border-color:var(--pri);background:var(--surf2);}
+
+/* Toggle */
+.tg{display:flex;gap:var(--sp2);margin-top:var(--sp2);}
+.tb{flex:1;padding:var(--sp2) var(--sp3);border:1.5px solid var(--bdr);border-radius:var(--r-md);font-size:var(--text-sm);font-weight:600;cursor:pointer;background:var(--surf);color:var(--txt-m);text-align:center;transition:background var(--tr),color var(--tr),border-color var(--tr),box-shadow var(--tr);}
+.tb:hover:not(.active){border-color:oklch(from var(--pri) l c h/0.5);background:var(--pri-hl);color:var(--txt);}
+.tb.active{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 2px 8px oklch(from var(--pri) 0.3 c h/0.35);}
+
+/* Buttons */
+.brow{display:flex;gap:var(--sp3);justify-content:flex-end;margin-top:var(--sp6);flex-wrap:wrap;}
+.btn{padding:var(--sp3) var(--sp8);background:var(--pri);color:#fff;border:none;border-radius:var(--r-md);font-size:var(--text-sm);font-weight:700;cursor:pointer;transition:background var(--tr),transform var(--tr),box-shadow var(--tr);box-shadow:0 4px 12px oklch(from var(--pri) 0.4 c h/0.3);}
+.btn:hover{background:var(--pri-h);transform:translateY(-1px);}
+.btn:active{background:var(--pri-a);transform:translateY(0);}
+.btn-ghost{background:var(--surf);border:1.5px solid var(--bdr);color:var(--txt-m);box-shadow:none;}
+.btn-ghost:hover{background:var(--surf-off);color:var(--txt);transform:translateY(-1px);}
+
+/* ── RESULTS ── */
+.res-top{display:grid;grid-template-columns:240px 1fr;gap:var(--sp5);align-items:start;margin-bottom:var(--sp5);}
+@media(max-width:660px){.res-top{grid-template-columns:1fr;}}
+
+/* Gauge */
+.gauge-card{background:var(--surf2);border-radius:var(--r-xl);padding:var(--sp6) var(--sp5);box-shadow:var(--sh-lg);text-align:center;border:1px solid oklch(from var(--txt) l c h/0.07);}
+.gauge-wrap{position:relative;width:200px;height:112px;margin:0 auto var(--sp3);}
+#gaugeCanvas{width:200px;height:112px;}
+.gauge-pct{position:absolute;bottom:0;left:50%;transform:translateX(-50%);font-size:clamp(2rem,5vw,3rem);font-weight:200;font-family:var(--font-display);line-height:1;color:var(--txt);white-space:nowrap;}
+.gauge-pct sup{font-size:.9rem;opacity:.5;vertical-align:super;}
+.risk-badge{display:inline-block;padding:var(--sp2) var(--sp6);border-radius:var(--r-full);font-size:var(--text-sm);font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin:var(--sp2) 0;}
+.risk-low{background:#dcfce7;color:#14532d;}
+.risk-mod{background:#fef9c3;color:#713f12;}
+.risk-hi{background:#fee2e2;color:#7f1d1d;}
+.risk-vhi{background:#fce7f3;color:#831843;}
+.ps-mini{background:var(--pri-hl);border-radius:var(--r-md);padding:var(--sp3) var(--sp4);margin-top:var(--sp3);border:1px solid oklch(from var(--pri) l c h/0.2);}
+.ps-mini .ps-label{font-size:var(--text-xs);font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--pri);}
+.ps-mini .ps-val{font-size:var(--text-xl);font-weight:200;color:var(--pri);font-family:var(--font-display);line-height:1.1;}
+
+/* Info panel */
+.res-right{display:flex;flex-direction:column;gap:var(--sp4);}
+.info-card{background:var(--surf2);border-radius:var(--r-lg);padding:var(--sp4) var(--sp5);box-shadow:var(--sh-sm);border:1px solid oklch(from var(--txt) l c h/0.07);font-size:var(--text-sm);line-height:2;}
+.info-card strong{color:var(--pri);font-size:var(--text-sm);display:block;margin-bottom:var(--sp2);}
+.eq-card{background:var(--surf2);border-radius:var(--r-lg);padding:var(--sp4) var(--sp5);box-shadow:var(--sh-sm);border:1px solid oklch(from var(--txt) l c h/0.07);font-size:var(--text-xs);font-family:'Courier New',monospace;color:var(--txt-m);line-height:1.9;}
+.eq-card strong{font-family:var(--font-body);color:var(--txt);font-size:var(--text-sm);display:block;margin-bottom:var(--sp2);}
+.auth-note{font-size:var(--text-xs);color:var(--pri);font-weight:600;background:var(--pri-hl);border-radius:var(--r-md);padding:var(--sp3) var(--sp4);line-height:1.7;border:1px solid oklch(from var(--pri) l c h/0.15);}
+
+/* ── TORNADO ── */
+.tornado-row{margin-bottom:var(--sp3);}
+.t-label{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;}
+.t-label span:first-child{font-size:var(--text-xs);font-weight:600;color:var(--txt);}
+.t-label span:last-child{font-size:var(--text-xs);color:var(--txt-m);font-family:'Courier New',monospace;}
+.t-track{position:relative;height:20px;border-radius:var(--r-sm);background:var(--surf-off);overflow:hidden;}
+.t-mid{position:absolute;top:0;bottom:0;width:2px;background:var(--bdr);z-index:2;transform:translateX(-50%);}
+.t-bar{position:absolute;top:3px;bottom:3px;border-radius:3px;transition:width .8s cubic-bezier(0.16,1,0.3,1),left .8s cubic-bezier(0.16,1,0.3,1);}
+.t-bar.pos{background:linear-gradient(90deg,#f87171,#dc2626);}
+.t-bar.neg{background:linear-gradient(90deg,#4ade80,#16a34a);}
+.t-legend{display:flex;gap:var(--sp4);margin-top:var(--sp4);font-size:var(--text-xs);color:var(--txt-m);align-items:center;flex-wrap:wrap;}
+.t-legend span{display:flex;align-items:center;gap:6px;}
+.dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+.dp{background:#dc2626;}.dn{background:#16a34a;}
+
+/* ── SENSITIVITY ── */
+.sens-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp4);}
+@media(max-width:500px){.sens-grid{grid-template-columns:1fr;}}
+.sens-item label{display:block;font-size:var(--text-xs);font-weight:700;color:var(--txt-m);text-transform:uppercase;letter-spacing:.04em;margin-bottom:var(--sp2);}
+.sens-tg{display:flex;gap:var(--sp2);}
+.s-btn{flex:1;padding:var(--sp2);font-size:var(--text-xs);font-weight:600;border:1.5px solid var(--bdr);border-radius:var(--r-md);background:var(--surf);color:var(--txt-m);cursor:pointer;text-align:center;transition:all var(--tr);}
+.s-btn:hover:not(.active){background:var(--pri-hl);border-color:var(--pri);}
+.s-btn.active{background:var(--pri);border-color:var(--pri);color:#fff;}
+.sens-result{margin-top:var(--sp5);padding:var(--sp4) var(--sp5);border-radius:var(--r-lg);background:var(--surf);border:1.5px solid var(--bdr);}
+.sens-rh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--sp2);}
+.sens-rpct{font-size:clamp(1.8rem,4vw,2.5rem);font-family:var(--font-display);font-weight:200;line-height:1;}
+.s-delta{font-size:var(--text-sm);font-weight:700;padding:4px 10px;border-radius:var(--r-full);}
+.d-up{background:#fee2e2;color:#7f1d1d;}
+.d-dn{background:#dcfce7;color:#14532d;}
+.d-eq{background:var(--surf-off);color:var(--txt-m);}
+.s-bar-w{height:8px;background:var(--surf-off);border-radius:var(--r-full);overflow:hidden;margin-top:var(--sp3);}
+.s-bar-f{height:100%;border-radius:var(--r-full);transition:width .6s ease;}
+.sens-note{font-size:var(--text-xs);color:var(--txt-m);margin-top:var(--sp2);}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="site-header">
+    <svg class="logo-svg" viewBox="0 0 56 56" fill="none">
+      <circle cx="28" cy="28" r="26" stroke="var(--pri)" stroke-width="2.5" fill="none"/>
+      <path d="M14 34 C14 22 22 16 28 16 C34 16 42 22 42 34" stroke="var(--pri)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+      <circle cx="28" cy="34" r="5" fill="var(--pri)" opacity="0.85"/>
+      <path d="M20 40 L36 40" stroke="var(--pri)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+    </svg>
+    <div class="header-text">
+      <h1>epiCCR — Calculadora de Riesgo</h1>
+      <p>Propensity Score + Modelo predictivo de mortalidad en cáncer colorrectal</p>
+    </div>
+    <div class="hdr-actions">
+      <button class="icon-btn dl-btn" onclick="descargar()" title="Descargar HTML">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar
+      </button>
+      <button class="icon-btn" data-theme-toggle aria-label="Cambiar tema">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="banner banner-info">
+    <strong>Herramienta de apoyo clínico — dos etapas</strong>
+    <p>Fase 1 genera el Propensity Score (PS) mediante regresión logística sobre variables al ingreso. Fase 2 estima la probabilidad de exitus integrando el PS en el modelo de mortalidad.</p>
+  </div>
+  <div class="banner banner-warn">
+    <strong>⚠ Aviso legal</strong>
+    <p>Herramienta de investigación. No sustituye el juicio clínico. Uso exclusivamente bajo responsabilidad profesional. Propiedad intelectual de los autores — García-Torrecillas JM et al.</p>
+  </div>
+
+  <nav class="stepper" role="tablist">
+    <button class="st active" role="tab" aria-selected="true"  onclick="showStep(1)"><span class="sn">1</span>Variables basales &amp; PS</button>
+    <button class="st"        role="tab" aria-selected="false" onclick="showStep(2)"><span class="sn">2</span>Predictores mortalidad</button>
+    <button class="st"        role="tab" aria-selected="false" onclick="showStep(3)"><span class="sn">3</span>Resultado</button>
+  </nav>
+
+  <!-- ══ FASE 1 ══ -->
+  <div id="s1" class="panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Variables basales</h2>
+        <div class="field">
+          <label for="edad">Edad <small>años (20–120)</small></label>
+          <input type="number" id="edad" value="70" min="20" max="120">
+        </div>
+        <div class="field">
+          <label>Sexo</label>
+          <div class="tg">
+            <button class="tb active" data-f="sexo" data-v="0" onclick="pick(this)">Mujer</button>
+            <button class="tb"        data-f="sexo" data-v="1" onclick="pick(this)">Varón</button>
+          </div>
+          <input type="hidden" id="sexo" value="0">
+        </div>
+        <div class="field">
+          <label>Modalidad de ingreso</label>
+          <div class="tg">
+            <button class="tb active" data-f="ing" data-v="0" onclick="pick(this)">Programado</button>
+            <button class="tb"        data-f="ing" data-v="1" onclick="pick(this)">Urgente</button>
+          </div>
+          <input type="hidden" id="ing" value="0">
+        </div>
+      </div>
+      <div class="card">
+        <h2>Comorbilidades al ingreso</h2>
+        <div class="field">
+          <label>HTA</label>
+          <div class="tg">
+            <button class="tb active" data-f="hta" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="hta" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="hta" value="0">
+        </div>
+        <div class="field">
+          <label>Diabetes mellitus</label>
+          <div class="tg">
+            <button class="tb active" data-f="dm" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="dm" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="dm" value="0">
+        </div>
+        <div class="field">
+          <label>Obesidad</label>
+          <div class="tg">
+            <button class="tb active" data-f="ob" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="ob" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="ob" value="0">
+        </div>
+        <div class="field">
+          <label>Insuficiencia renal</label>
+          <div class="tg">
+            <button class="tb active" data-f="ir" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="ir" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="ir" value="0">
+        </div>
+        <div class="field">
+          <label>Insuficiencia cardíaca</label>
+          <div class="tg">
+            <button class="tb active" data-f="ic" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="ic" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="ic" value="0">
+        </div>
+        <div class="field">
+          <label>Insuficiencia respiratoria</label>
+          <div class="tg">
+            <button class="tb active" data-f="irs" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="irs" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="irs" value="0">
+        </div>
+      </div>
+    </div>
+    <div class="brow">
+      <button class="btn" onclick="goS2()">Fase 2 — Mortalidad &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ══ FASE 2 ══ -->
+  <div id="s2" class="panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Carga diagnóstica</h2>
+        <div class="field">
+          <label for="ndi">NDI — Número de diagnósticos al ingreso <small>rango 1–30</small></label>
+          <input type="number" id="ndi" value="5" min="1" max="30">
+        </div>
+        <div class="field">
+          <label>Insuficiencia hepática crónica</label>
+          <div class="tg">
+            <button class="tb active" data-f="ihc" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="ihc" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="ihc" value="0">
+        </div>
+        <div class="field">
+          <label>Neumonía bacteriana al ingreso</label>
+          <div class="tg">
+            <button class="tb active" data-f="npn" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="npn" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="npn" value="0">
+        </div>
+      </div>
+      <div class="card">
+        <h2>Predictores independientes</h2>
+        <div class="field">
+          <label>Hematemesis al ingreso</label>
+          <div class="tg">
+            <button class="tb active" data-f="hem" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="hem" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="hem" value="0">
+        </div>
+        <div class="field">
+          <label>Dislipemia</label>
+          <div class="tg">
+            <button class="tb active" data-f="dis" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="dis" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="dis" value="0">
+        </div>
+        <div class="field">
+          <label>Anemia crónica</label>
+          <div class="tg">
+            <button class="tb active" data-f="anc" data-v="0" onclick="pick(this)">No</button>
+            <button class="tb"        data-f="anc" data-v="1" onclick="pick(this)">Sí</button>
+          </div>
+          <input type="hidden" id="anc" value="0">
+        </div>
+      </div>
+    </div>
+    <div class="brow">
+      <button class="btn btn-ghost" onclick="showStep(1)">&larr; Modificar fase 1</button>
+      <button class="btn" onclick="calcular()">Calcular riesgo &rarr;</button>
+    </div>
+  </div>
+
+  <!-- ══ RESULTADO ══ -->
+  <div id="s3" class="panel">
+    <div id="resdiv"></div>
+    <div class="brow" style="margin-top:var(--sp4)">
+      <button class="btn btn-ghost" onclick="showStep(2)">&larr; Modificar fase 2</button>
+      <button class="btn btn-ghost" onclick="resetAll()">Nuevo paciente</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Coeficientes modelo ──
+const PS_INT=0.857,PS_EDAD=-0.007,PS_ING=-1.817,PS_SEX=-0.132;
+const PS_HTA=0.052,PS_DM=-0.031,PS_OB=-0.111,PS_IR=-0.269,PS_IC=-0.158,PS_IRS=-0.662;
+const M_INT=-1.364,M_NDI=0.126,M_IHC=2.672,M_ANC=-0.750,M_NPN=0.803,M_DIS=-0.525,M_HEM=1.863,M_PS=-4.655;
+
+const g=id=>document.getElementById(id);
+const iv=id=>parseInt(g(id).value);
+const fv=id=>parseFloat(g(id).value);
+
+let _lastPs=0,_lastP=0;
+const SS={};  // sensitivity state
+
+function pick(btn){
+  btn.closest('.tg').querySelectorAll('.tb').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  g(btn.dataset.f).value=btn.dataset.v;
+}
+
+function showStep(n){
+  [g('s1'),g('s2'),g('s3')].forEach((p,i)=>p.classList.toggle('active',i+1===n));
+  document.querySelectorAll('.st').forEach((t,i)=>{
+    t.classList.toggle('active',i+1===n);
+    t.setAttribute('aria-selected',i+1===n?'true':'false');
+  });
+  window.scrollTo(0,0);
+}
+
+function calcPS(){
+  const z=PS_INT+PS_EDAD*fv('edad')+PS_ING*iv('ing')+PS_SEX*iv('sexo')
+    +PS_HTA*iv('hta')+PS_DM*iv('dm')+PS_OB*iv('ob')
+    +PS_IR*iv('ir')+PS_IC*iv('ic')+PS_IRS*iv('irs');
+  return 1/(1+Math.exp(-z));
+}
+
+function calcMort(ps,ndi,ihc,anc,npn,dis,hem){
+  const logit=M_INT+M_NDI*ndi+M_IHC*ihc+M_ANC*anc+M_NPN*npn+M_DIS*dis+M_HEM*hem+M_PS*ps;
+  return{logit,p:1/(1+Math.exp(-logit))};
+}
+
+function goS2(){
+  if(fv('edad')<20||fv('edad')>120){alert('Edad debe estar entre 20 y 120 años');return;}
+  showStep(2);
+}
+
+// ── GAUGE ──
+function drawGauge(canvas,pct,needleColor){
+  const W=200,H=112,cx=100,cy=104,R=82,sw=14;
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+
+  const isDark=document.documentElement.getAttribute('data-theme')==='dark'||
+    (!document.documentElement.getAttribute('data-theme')&&matchMedia('(prefers-color-scheme:dark)').matches);
+
+  // Background arc
+  ctx.beginPath();ctx.arc(cx,cy,R,Math.PI,2*Math.PI);
+  ctx.strokeStyle=isDark?'#2e2d2b':'#e2e0db';
+  ctx.lineWidth=sw;ctx.lineCap='butt';ctx.stroke();
+
+  // Colored zones on track
+  const zones=[
+    {from:0,to:0.03,c:'#22c55e'},
+    {from:0.03,to:0.10,c:'#eab308'},
+    {from:0.10,to:0.20,c:'#ef4444'},
+    {from:0.20,to:1.0, c:'#db2777'},
+  ];
+  zones.forEach(z=>{
+    ctx.beginPath();
+    ctx.arc(cx,cy,R,Math.PI+z.from*Math.PI,Math.PI+z.to*Math.PI);
+    ctx.strokeStyle=z.c;ctx.lineWidth=sw;ctx.lineCap='butt';
+    ctx.globalAlpha=0.35;ctx.stroke();ctx.globalAlpha=1;
+  });
+
+  // Active fill
+  const frac=Math.min(pct/100,1);
+  if(frac>0.005){
+    const grad=ctx.createLinearGradient(cx-R,cy,cx+R,cy);
+    grad.addColorStop(0,'#22c55e');
+    grad.addColorStop(0.3,'#eab308');
+    grad.addColorStop(0.6,'#ef4444');
+    grad.addColorStop(1,'#db2777');
+    ctx.beginPath();
+    ctx.arc(cx,cy,R,Math.PI,Math.PI+frac*Math.PI);
+    ctx.strokeStyle=grad;ctx.lineWidth=sw;ctx.lineCap='round';ctx.stroke();
+  }
+
+  // Zone separator ticks
+  [0.03,0.10,0.20].forEach(f=>{
+    const a=Math.PI+f*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx+(R-sw/2-1)*Math.cos(a),cy+(R-sw/2-1)*Math.sin(a));
+    ctx.lineTo(cx+(R+sw/2+1)*Math.cos(a),cy+(R+sw/2+1)*Math.sin(a));
+    ctx.strokeStyle=isDark?'#171614':'#f5f4f0';
+    ctx.lineWidth=2;ctx.stroke();
+  });
+
+  // Needle
+  const na=Math.PI+frac*Math.PI;
+  ctx.beginPath();
+  ctx.moveTo(cx,cy);
+  ctx.lineTo(cx+(R-4)*Math.cos(na),cy+(R-4)*Math.sin(na));
+  ctx.strokeStyle=needleColor;ctx.lineWidth=2.5;ctx.lineCap='round';ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,5,0,2*Math.PI);
+  ctx.fillStyle=needleColor;ctx.fill();
+
+  // Zone labels
+  const lbls=[
+    {f:0.015,t:'Bajo'},{f:0.065,t:'Mod.'},{f:0.15,t:'Alto'},{f:0.55,t:'Muy\nalto'}
+  ];
+  lbls.forEach(lb=>{
+    const a=Math.PI+lb.f*Math.PI,lr=R+20;
+    const lx=cx+lr*Math.cos(a),ly=cy+lr*Math.sin(a);
+    ctx.font=`700 8px Inter,sans-serif`;
+    ctx.fillStyle=isDark?'#5a5957':'#9ca3af';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const lines=lb.t.split('\n');
+    lines.forEach((line,i)=>ctx.fillText(line,lx,ly+(i-(lines.length-1)/2)*10));
+  });
+}
+
+// ── TORNADO ──
+function tornadoHTML(contribs){
+  const maxAbs=Math.max(...contribs.map(c=>Math.abs(c.val)),0.01);
+  return contribs.map(c=>{
+    const frac=Math.abs(c.val)/maxAbs;
+    const barW=(frac*44).toFixed(2);
+    const mid=50;
+    const isPos=c.val>=0;
+    const left=isPos?mid:mid-parseFloat(barW);
+    return `
+    <div class="tornado-row">
+      <div class="t-label">
+        <span>${c.label}</span>
+        <span>${c.val>=0?'+':''}${c.val.toFixed(3)}&ensp;OR=${c.or}</span>
+      </div>
+      <div class="t-track">
+        <div class="t-mid" style="left:${mid}%"></div>
+        <div class="t-bar ${isPos?'pos':'neg'}"
+             style="left:${left}%;width:0"
+             data-w="${barW}%" data-l="${left}%"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── SENSITIVITY ──
+function sensHTML(baseP){
+  const vars=[
+    {id:'si_ihc',label:'Insuf. hepática crónica', base:iv('ihc'),type:'bin'},
+    {id:'si_anc',label:'Anemia crónica',           base:iv('anc'),type:'bin'},
+    {id:'si_npn',label:'Neumonía bacteriana',      base:iv('npn'),type:'bin'},
+    {id:'si_dis',label:'Dislipemia',               base:iv('dis'),type:'bin'},
+    {id:'si_hem',label:'Hematemesis',              base:iv('hem'),type:'bin'},
+    {id:'si_ndi',label:'NDI',                      base:fv('ndi'),type:'num',min:1,max:30},
+  ];
+  vars.forEach(v=>SS[v.id]=v.base);
+
+  const rows=vars.map(v=>{
+    if(v.type==='bin') return `
+    <div class="sens-item">
+      <label>${v.label}</label>
+      <div class="sens-tg">
+        <button class="s-btn ${v.base===0?'active':''}" onclick="sP('${v.id}',0,this)">No</button>
+        <button class="s-btn ${v.base===1?'active':''}" onclick="sP('${v.id}',1,this)">Sí</button>
+      </div>
+    </div>`;
+    return `
+    <div class="sens-item">
+      <label>${v.label} <span style="font-weight:400;text-transform:none">(actual: ${v.base})</span></label>
+      <input type="number" id="${v.id}" value="${v.base}" min="${v.min}" max="${v.max}"
+             oninput="sCalc()" style="max-width:110px">
+    </div>`;
+  }).join('');
+
+  const initPct=(baseP*100);
+  let bColor='#6b7280';
+  if(initPct<3)bColor='#22c55e';else if(initPct<10)bColor='#eab308';else if(initPct<20)bColor='#ef4444';else bColor='#db2777';
+  return `
+  <div class="section-card">
+    <h3>Análisis de sensibilidad</h3>
+    <p class="section-sub">Modifica cualquier variable de la Fase 2 y observa en tiempo real el impacto sobre la probabilidad de mortalidad estimada.</p>
+    <div class="sens-grid">${rows}</div>
+    <div class="sens-result">
+      <div class="sens-rh">
+        <div class="sens-rpct" id="sPct">${initPct.toFixed(1)}<sup style="font-size:.6em;opacity:.5">%</sup></div>
+        <div class="s-delta d-eq" id="sDelta">sin cambios</div>
+      </div>
+      <div class="s-bar-w"><div class="s-bar-f" id="sBar" style="width:${Math.min(initPct,100)}%;background:${bColor}"></div></div>
+      <p class="sens-note" id="sNote">Probabilidad hipotética con la configuración actual</p>
+    </div>
+  </div>`;
+}
+
+function sP(id,val,btn){
+  btn.closest('.sens-tg').querySelectorAll('.s-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  SS[id]=val;
+  sCalc();
+}
+
+function sCalc(){
+  const ndiEl=g('si_ndi');
+  const ndi=ndiEl?parseFloat(ndiEl.value):fv('ndi');
+  if(isNaN(ndi))return;
+  const{p}=calcMort(_lastPs,ndi,SS['si_ihc']??iv('ihc'),SS['si_anc']??iv('anc'),SS['si_npn']??iv('npn'),SS['si_dis']??iv('dis'),SS['si_hem']??iv('hem'));
+  const pct=p*100,base=_lastP*100,diff=pct-base;
+  const pEl=g('sPct'),dEl=g('sDelta'),bEl=g('sBar'),nEl=g('sNote');
+  if(!pEl)return;
+  pEl.innerHTML=pct.toFixed(1)+'<sup style="font-size:.6em;opacity:.5">%</sup>';
+  if(Math.abs(diff)<0.05){dEl.textContent='sin cambios';dEl.className='s-delta d-eq';}
+  else if(diff>0){dEl.textContent='+'+diff.toFixed(1)+'%';dEl.className='s-delta d-up';}
+  else{dEl.textContent=diff.toFixed(1)+'%';dEl.className='s-delta d-dn';}
+  let bc='#6b7280';
+  if(pct<3)bc='#22c55e';else if(pct<10)bc='#eab308';else if(pct<20)bc='#ef4444';else bc='#db2777';
+  bEl.style.width=Math.min(pct,100)+'%';bEl.style.background=bc;
+  nEl.textContent='→ '+(pct<3?'RIESGO BAJO':pct<10?'RIESGO MODERADO':pct<20?'RIESGO ALTO':'RIESGO MUY ALTO')+` (${pct.toFixed(1)}%)`;
+}
+
+// ── CALCULAR ──
+function calcular(){
+  const ps=calcPS();
+  const ndi=fv('ndi');
+  const{logit,p}=calcMort(ps,ndi,iv('ihc'),iv('anc'),iv('npn'),iv('dis'),iv('hem'));
+  _lastPs=ps;_lastP=p;
+
+  const pct=(p*100).toFixed(1),pNum=parseFloat(pct);
+  let riskCls,riskLbl,needleColor;
+  if(pNum<3){riskCls='risk-low';riskLbl='RIESGO BAJO';needleColor='#16a34a';}
+  else if(pNum<10){riskCls='risk-mod';riskLbl='RIESGO MODERADO';needleColor='#ca8a04';}
+  else if(pNum<20){riskCls='risk-hi';riskLbl='RIESGO ALTO';needleColor='#dc2626';}
+  else{riskCls='risk-vhi';riskLbl='RIESGO MUY ALTO';needleColor='#be185d';}
+
+  const contribs=[
+    {label:'Propensity Score (Fase 1)',val:M_PS*ps,            or:Math.exp(M_PS).toFixed(3)},
+    {label:'Hematemesis al ingreso',   val:M_HEM*iv('hem'),    or:Math.exp(M_HEM).toFixed(2)},
+    {label:'Insuf. hepática crónica',  val:M_IHC*iv('ihc'),    or:Math.exp(M_IHC).toFixed(2)},
+    {label:'Neumonía bacteriana',       val:M_NPN*iv('npn'),    or:Math.exp(M_NPN).toFixed(2)},
+    {label:'NDI (carga diagnóstica)',  val:M_NDI*ndi,           or:Math.exp(M_NDI).toFixed(3)},
+    {label:'Anemia crónica',            val:M_ANC*iv('anc'),    or:Math.exp(M_ANC).toFixed(3)},
+    {label:'Dislipemia',                val:M_DIS*iv('dis'),    or:Math.exp(M_DIS).toFixed(3)},
+    {label:'Constante del modelo',     val:M_INT,               or:'—'},
+  ].sort((a,b)=>Math.abs(b.val)-Math.abs(a.val));
+
+  const ecuPS=`PS = 1 / (1 + e^−(0.857 − 0.007·${fv('edad')}
+     − 1.817·${iv('ing')} − 0.132·${iv('sexo')}
+     + 0.052·${iv('hta')} − 0.031·${iv('dm')}
+     − 0.111·${iv('ob')} − 0.269·${iv('ir')}
+     − 0.158·${iv('ic')} − 0.662·${iv('irs')}))`;
+
+  const ecuMort=`P(Exitus) = 1 / (1 + e^−(−1.364
+  + 0.126·${ndi} + 2.672·${iv('ihc')}
+  − 0.750·${iv('anc')} + 0.803·${iv('npn')}
+  − 0.525·${iv('dis')} + 1.863·${iv('hem')}
+  − 4.655·${ps.toFixed(4)}))
+= 1 / (1 + e^−(${logit.toFixed(4)}))
+= ${(p*100).toFixed(2)} %`;
+
+  g('resdiv').innerHTML=`
+  <div class="res-top">
+    <div class="gauge-card">
+      <div class="gauge-wrap">
+        <canvas id="gaugeCanvas"></canvas>
+        <div class="gauge-pct">${pct}<sup>%</sup></div>
+      </div>
+      <span class="risk-badge ${riskCls}">${riskLbl}</span>
+      <p style="font-size:var(--text-xs);color:var(--txt-f);margin-top:var(--sp2)">Mortalidad intrahospitalaria estimada</p>
+      <div class="ps-mini">
+        <div class="ps-label">Propensity Score (Fase 1)</div>
+        <div class="ps-val">${(ps*100).toFixed(1)}<span style="font-size:1.4rem">%</span></div>
+      </div>
+    </div>
+    <div class="res-right">
+      <div class="info-card">
+        <strong>Perfil del paciente</strong>
+        Edad: ${fv('edad')} años &nbsp;|&nbsp; Sexo: ${iv('sexo')?'Varón':'Mujer'} &nbsp;|&nbsp; Ingreso: ${iv('ing')?'Urgente':'Programado'}<br>
+        NDI: ${ndi} &nbsp;|&nbsp; Logit (mortalidad): ${logit.toFixed(4)}<br>
+        AUC modelo con PS: 0.803
+      </div>
+      <div class="eq-card">
+        <strong>Ecuación Fase 1 — Propensity Score</strong>
+        <pre style="white-space:pre-wrap;font-size:var(--text-xs)">${ecuPS}</pre>
+      </div>
+      <div class="eq-card">
+        <strong>Ecuación Fase 2 — Mortalidad (con PS)</strong>
+        <pre style="white-space:pre-wrap;font-size:var(--text-xs)">${ecuMort}</pre>
+      </div>
+      <div class="auth-note">García-Torrecillas JM, López Martínez JM, Sánchez Pérez MJ, Galván Espinosa J, Morales Molina JA, Lea Pereira MC, Reche Lorite F, Alborada García AJ, López Ramos JJ, Rodríguez Martínez R.</div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <h3>Contribución de variables al logit — Fase 2</h3>
+    <p class="section-sub">Cada barra representa el peso real que aporta la variable al logit de mortalidad para este paciente. Rojo: incrementa el riesgo. Verde: factor protector. Se muestra β·x y el Odds Ratio del coeficiente.</p>
+    ${tornadoHTML(contribs)}
+    <div class="t-legend">
+      <span><span class="dot dp"></span>Incrementa riesgo (OR &gt; 1)</span>
+      <span><span class="dot dn"></span>Factor protector (OR &lt; 1)</span>
+      <span style="margin-left:auto;color:var(--txt-f)">Barras: β·x para este paciente</span>
+    </div>
+  </div>
+
+  ${sensHTML(p)}
+  `;
+
+  showStep(3);
+
+  requestAnimationFrame(()=>{
+    setTimeout(()=>{
+      const c=g('gaugeCanvas');
+      if(c) drawGauge(c,pNum,needleColor);
+      document.querySelectorAll('.t-bar').forEach(b=>{
+        b.style.width=b.dataset.w;
+        b.style.left=b.dataset.l;
+      });
+    },100);
+  });
+}
+
+function resetAll(){
+  g('edad').value=70;g('ndi').value=5;
+  document.querySelectorAll('.tb').forEach(b=>{
+    b.classList.toggle('active',b.dataset.v==='0');
+    if(b.dataset.v==='0') g(b.dataset.f).value='0';
+  });
+  showStep(1);
+}
+
+function descargar(){
+  const html='<!DOCTYPE html>'+document.documentElement.outerHTML;
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='calculadora_epiCCR_v3.html';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+}
+
+// Theme
+(function(){
+  const t=document.querySelector('[data-theme-toggle]');
+  const r=document.documentElement;
+  let d=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+  r.setAttribute('data-theme',d);
+  if(!t)return;
+  function setIcon(){
+    t.innerHTML=d==='dark'
+      ?'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+      :'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  }
+  t.addEventListener('click',()=>{
+    d=d==='dark'?'light':'dark';
+    r.setAttribute('data-theme',d);
+    setIcon();
+    const c=g('gaugeCanvas');
+    if(c&&c.closest('#resdiv')){
+      const pNum=parseFloat(g('gaugeCanvas').closest('.gauge-card').querySelector('.gauge-pct').textContent);
+      let nc='#16a34a';
+      if(pNum>=20)nc='#be185d';else if(pNum>=10)nc='#dc2626';else if(pNum>=3)nc='#ca8a04';
+      drawGauge(c,pNum,nc);
+    }
+  });
+})();
+</script>
+</body>
+</html>
